@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="ru" data-type="software">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DARK GAME — игра на выживание</title>
+    <meta
+      name="description"
+      content="Гид по DARK GAME. Как пройти раунд, какие бывают испытания и где читать новости и объявления о проекте."
+    />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="gaming" />
+    <meta name="theme-color" content="#09080a" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="DARK GAME — игра на выживание" />
+    <meta property="og:description" content="Правила раунда, испытания и лента DARK GAME." />
+    <meta property="og:image" content="public/media/banner.png" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="preload" href="public/fonts/anton.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script>
+      document.documentElement.classList.add('m-enter');
+    </script>
+    <script type="module" src="public/moments/moments.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="marks" viewBox="0 0 116 32">
+        <circle cx="16" cy="16" r="13" />
+        <path d="M45 3h26v26H45zM97 3l15 26H82z" />
+      </symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7" /></symbol>
+      <symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19" /></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16m8-16v16" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z" /></symbol>
+      <symbol id="audio" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-8v6" /></symbol>
+      <symbol id="retry" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6L3 9m0-6v6h6" /></symbol>
+      <symbol id="bin" viewBox="0 0 24 24">
+        <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7" />
+      </symbol>
+    </svg>
+    <header class="nav">
+      <a class="skip" href="#main">К содержанию</a>
+      <div class="wrap bar">
+        <button class="logo nav__logo" aria-label="Символы DARK GAME" title="○ □ △">
+          <img src="public/media/logo.png" width="1024" height="1024" alt="DARK GAME" />
+        </button>
+        <nav id="links" aria-label="Разделы">
+          <a href="#about">Об игре</a><a href="#trials">Испытания</a><a href="#updates">Обновления</a
+          ><a href="#feed">Лента</a><a href="#faq">FAQ</a>
+        </nav>
+        <button id="sound" class="playback" aria-pressed="false" aria-controls="track">
+          <svg><use href="#audio" /></svg><span>Включить звук</span>
+        </button>
+        <button id="menu" aria-label="Открыть меню" aria-controls="links" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><path d="M2 7h20M2 16h20" /></svg>
+        </button>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero" id="home" data-enter>
+        <img
+          class="art layer"
+          src="public/media/orb.webp"
+          width="920"
+          height="920"
+          alt=""
+          aria-hidden="true"
+        /><canvas class="art layer" width="768" height="768" aria-hidden="true" hidden></canvas>
+        <div class="wrap stage">
+          <div class="intro hero-text">
+            <h1>
+              <span class="label">Игра на выживание</span> <strong>DARK</strong><br />
+              <strong>GAME</strong>
+            </h1>
+            <p>Пройди серию испытаний, где одна ошибка может стоить тебе места в игре.</p>
+            <div class="actions">
+              <a class="btn primary" href="#about"
+                >Об игре <svg><use href="#down" /></svg
+              ></a>
+              <a class="btn" href="#trials"
+                ><svg viewBox="0 0 24 24">
+                  <rect x="2" y="6" width="20" height="13" rx="5" />
+                  <path d="M6 12.5h5M8.5 10v5m7-2v.1m2-3v.1" /></svg
+                >Испытания</a
+              >
+            </div>
+          </div>
+          <div class="base">
+            <a href="#about" class="scroll"
+              ><svg viewBox="0 0 22 32">
+                <rect x="2" y="2" width="18" height="28" rx="9" />
+                <path d="M11 8v6" /></svg
+              >Листай вниз</a
+            >
+            <div class="player">
+              <button id="toggle" class="playback" aria-pressed="false" aria-controls="track" aria-label="Воспроизвести трек">
+                <svg><use href="#play" /></svg></button
+              ><label for="seek" id="current">0:00</label>
+              <div class="wave">
+                <div></div>
+                <input
+                  id="seek"
+                  aria-describedby="duration"
+                  type="range"
+                  min="0"
+                  max="65.25"
+                  step=".1"
+                  value="0"
+                  aria-label="Позиция в треке"
+                />
+              </div>
+              <span id="duration">1:05</span
+              ><button id="restart" title="Начать сначала" aria-label="Начать трек сначала">
+                <svg><use href="#retry" /></svg>
+              </button>
+            </div>
+            <button
+              id="freeze"
+              class="motion-pause"
+              aria-pressed="false"
+              aria-label="Остановить движение"
+              title="Остановить движение"
+            >
+              <svg><use href="#pause" /></svg>
+            </button>
+          </div>
+        </div>
+        <audio preload="auto" id="track" src="public/media/intro.mp3"></audio>
+      </section>
+      <section id="about" data-moment="word-highlight">
+        <div class="wrap">
+          <h2>Об игре</h2>
+          <p class="lead mo-wh__text">
+            В DARK GAME нужно продержаться до финала. На каждом этапе меняются условия, а вместе с ними и
+            способ пройти дальше.
+          </p>
+          <div class="steps">
+            <article>
+              <b>01</b>
+              <h3>Перед стартом</h3>
+              <p>Прочитай задание. Выясни, что считается победой и за какую ошибку можно выбыть.</p>
+            </article>
+            <article>
+              <b>02</b>
+              <h3>Во время раунда</h3>
+              <p>
+                Следи за сигналами арены. Если другие игроки двинулись вперёд, сначала проверь, можно ли
+                идти.
+              </p>
+            </article>
+            <article>
+              <b>03</b>
+              <h3>На финише</h3>
+              <p>
+                Выполни условие раунда и дождись результата. В следующем испытании правила могут измениться.
+              </p>
+            </article>
+          </div>
+          <p class="note">Предварительный гид. Точные условия смотри в начале каждого раунда.</p>
+        </div>
+      </section>
+      <section id="trials">
+        <div class="wrap">
+          <h2>Испытания</h2>
+          <p class="lead">Примеры заданий. Состав режимов пока не подтверждён.</p>
+          <div class="cards">
+            <article class="card">
+              <div class="emblem circle"></div>
+              <h3>Реакция</h3>
+              <p>Доберись до финиша. Двигайся только по сигналу и замри, как только он сменится.</p>
+            </article>
+            <article class="card">
+              <div class="emblem square"></div>
+              <h3>Память</h3>
+              <p>Запомни подсвеченные плиты. Когда свет погаснет, повтори маршрут по памяти.</p>
+            </article>
+            <article class="card">
+              <div class="emblem triangle"></div>
+              <h3>Координация</h3>
+              <p>Договорись с напарником о сигнале и нажми свою кнопку одновременно с ним.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="updates">
+        <div class="wrap">
+          <h2>Обновления</h2>
+          <p class="lead">Шаблон истории релизов. Ниже — примеры будущих записей.</p>
+          <div class="filters" role="group" aria-label="Тип изменений">
+            <button aria-pressed="true">Все</button><button>Арена</button><button>Звук</button
+            ><button>Интерфейс</button>
+          </div>
+          <div class="timeline">
+            <article>
+              <span>Арена</span>
+              <div>
+                <h3>Освещение маршрута</h3>
+                <p>Подсветить границы площадки, чтобы их было видно из дальнего угла.</p>
+              </div>
+            </article>
+            <article>
+              <span>Звук</span>
+              <div>
+                <h3>Сигнал старта</h3>
+                <p>Отделить начало раунда от фоновой музыки коротким звуковым сигналом.</p>
+              </div>
+            </article>
+            <article>
+              <span>Интерфейс</span>
+              <div>
+                <h3>Итоги испытания</h3>
+                <p>Показать, какое условие участник выполнил или пропустил.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="feed">
+        <div class="wrap">
+          <h2>Лента</h2>
+          <p class="lead">Новости, объявления и сник-пики DARK GAME.</p>
+          <div class="grid" id="posts" aria-live="polite"></div>
+          <div class="restore">
+            <div id="pager" hidden>
+              <button id="prev" aria-label="Предыдущие записи">←</button><span></span
+              ><button id="next" aria-label="Следующие записи">→</button>
+            </div>
+            <button id="undo" hidden>Вернуть удалённую запись</button
+            ><button id="reset">Восстановить исходную ленту</button>
+          </div>
+        </div>
+      </section>
+      <section id="faq">
+        <div class="wrap">
+          <h2>Частые вопросы</h2>
+          <div id="questions"></div>
+          <a class="btn back" href="#home"
+            >К началу <svg><use href="#down" /></svg
+          ></a>
+          <footer>
+            <span>DARK GAME</span>
+            <div class="social" aria-label="Ссылки пока не опубликованы">
+              <span>Игра / Discord / Соцсети</span> <small>Ссылок пока нет</small>
+            </div>
+            <button id="developer">Панель разработчика <kbd>⇧ D</kbd></button>
+          </footer>
+        </div>
+      </section>
+    </main>
+    <dialog id="dossier" aria-labelledby="fileTitle">
+      <button class="close" aria-label="Закрыть">
+        <svg><use href="#x" /></svg></button
+      ><svg class="seal"><use href="#marks" /></svg>
+      <h2 id="fileTitle">Досье игрока</h2>
+      <p>Статус · Наблюдатель</p>
+      <p>Ты заметил знак на входе. Первое правило арены ты уже знаешь — смотри внимательнее.</p>
+    </dialog>
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <button class="close" aria-label="Закрыть">
+        <svg><use href="#x" /></svg>
+      </button>
+      <h2 id="editorTitle">Панель разработчика</h2>
+      <p>
+        Правки видны только в этом браузере. Чтобы обновить ленту для всех, замени файл posts.json рядом с
+        index.html и опубликуй сайт.
+      </p>
+      <form id="publish">
+        <label
+          >Тип<select name="type">
+            <option>Сник-пик</option>
+            <option>Новость</option>
+            <option>Объявление</option>
+          </select></label
+        >
+        <label>Ник автора<input name="author" required maxlength="40" /></label>
+        <label>Заголовок<input name="title" required maxlength="100" /></label>
+        <label>Текст<textarea name="text" required maxlength="3000" rows="4"></textarea></label>
+        <label
+          >Картинка (по желанию)<input type="file" id="photo" accept="image/png,image/jpeg,image/webp"
+        /></label>
+        <img id="preview" alt="Предпросмотр" hidden /><button class="btn primary">Опубликовать</button>
+      </form>
+      <p id="storage" role="status"></p>
+      <div class="tools">
+        <button id="export">Экспорт JSON</button><button id="import">Импорт JSON</button
+        ><input id="source" type="file" accept=".json" hidden />
+      </div>
+    </dialog>
+    <div id="notice" role="status"></div>
+  </body>
+</html>
