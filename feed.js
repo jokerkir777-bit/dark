@@ -24,7 +24,7 @@ function validate(list) {
       throw Error('Дата должна быть в формате ISO.');
     if (
       image &&
-      image !== banner &&
+      ![banner, 'public/media/orb.webp', 'public/media/path.webp'].includes(image) &&
       !(typeof image === 'string' && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(image))
     )
       throw Error('Недопустимый формат изображения.');
@@ -92,7 +92,19 @@ export async function setupFeed(notify) {
       if (post.image) {
         const img = new Image();
         img.loading = 'lazy';
-        img.src = post.image;
+        if (post.image === banner) {
+          img.width = 1280;
+          img.height = 508;
+        } else if (post.image.endsWith('orb.webp')) {
+          img.width = img.height = 1080;
+          img.className = 'vinyl';
+        } else if (post.image.endsWith('path.webp')) {
+          img.width = 840;
+          img.height = 380;
+        }
+        img.src = post.image.startsWith('public/media/')
+          ? post.image.replace(/\.(png|webp)$/, '-small.webp')
+          : post.image;
         img.alt = post.image === banner ? 'Арена DARK GAME на закате' : post.title;
         card.append(img);
       }

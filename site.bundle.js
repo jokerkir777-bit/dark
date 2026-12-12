@@ -44,13 +44,13 @@
       return t * t * (3 - 2 * t);
     }
   };
-  function scrub(el, fn, { mode = "hold", margin = "25% 0px" } = {}) {
+  function scrub(el, fn, { mode: mode2 = "hold", margin = "25% 0px" } = {}) {
     let on = true, raf = 0, last = -1;
     const tick = () => {
       raf = 0;
       if (!on) return;
       const r = el.getBoundingClientRect(), vh = innerHeight;
-      let p = mode === "view" ? (vh - r.top) / (vh + r.height) : -r.top / Math.max(1, r.height - vh);
+      let p = mode2 === "view" ? (vh - r.top) / (vh + r.height) : -r.top / Math.max(1, r.height - vh);
       p = clamp(p);
       if (p !== last) {
         last = p;
@@ -88,11 +88,11 @@
     };
   }
   function once(el, fn, { threshold = 0.35, margin = "0px", rescue = 3e3 } = {}) {
-    let timer = 0, starve = 0, done = false;
+    let timer2 = 0, starve = 0, done = false;
     const go = () => {
       if (done) return;
       done = true;
-      clearTimeout(timer);
+      clearTimeout(timer2);
       clearTimeout(starve);
       io.disconnect();
       fn();
@@ -104,13 +104,13 @@
       clearTimeout(starve);
       const e = es[es.length - 1];
       if (!e.isIntersecting) {
-        clearTimeout(timer);
-        timer = 0;
+        clearTimeout(timer2);
+        timer2 = 0;
         return;
       }
       const vh = e.rootBounds ? e.rootBounds.height : innerHeight;
       if (e.intersectionRatio >= threshold || e.intersectionRect.height >= vh * threshold) return go();
-      if (!timer) timer = setTimeout(go, rescue);
+      if (!timer2) timer2 = setTimeout(go, rescue);
     }, { threshold: steps, rootMargin: margin });
     const wait = () => {
       starve = setTimeout(() => document.hidden ? wait() : go(), 1500);
@@ -119,7 +119,7 @@
     io.observe(el);
     return { destroy() {
       done = true;
-      clearTimeout(timer);
+      clearTimeout(timer2);
       clearTimeout(starve);
       io.disconnect();
     } };
@@ -234,8 +234,8 @@
     const from = opts.from ?? 0.85, to = opts.to ?? 0.45;
     let n = -1;
     const s = lib.scrub(text, (p, r) => {
-      const vh = innerHeight, start2 = vh * from, end = vh * to;
-      const t = lib.clamp((start2 - r.top) / Math.max(1, start2 - end + r.height));
+      const vh = innerHeight, start3 = vh * from, end = vh * to;
+      const t = lib.clamp((start3 - r.top) / Math.max(1, start3 - end + r.height));
       const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
       const k = atEnd ? words.length : Math.round(t * words.length);
       if (k === n) return;
@@ -335,91 +335,318 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 
+  // training.js
+  var dialog = document.querySelector("#training");
+  var board = dialog.querySelector("#board");
+  var hint = dialog.querySelector("#hint");
+  var start2 = dialog.querySelector("#start");
+  var reduced2 = matchMedia("(prefers-reduced-motion: reduce)");
+  var mode;
+  var timer;
+  var frame;
+  function stop() {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+  }
+  function finish(message) {
+    stop();
+    hint.textContent = message;
+    start2.textContent = "\u0415\u0449\u0451 \u0440\u0430\u0437";
+    start2.hidden = false;
+    start2.focus({ preventScroll: true });
+    for (const button of board.querySelectorAll("button")) button.disabled = true;
+  }
+  function control(label) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    board.append(button);
+    return button;
+  }
+  function reaction() {
+    const target = control("\u0416\u0434\u0438");
+    target.focus();
+    hint.textContent = "\u041D\u0430\u0436\u043C\u0438, \u043A\u043E\u0433\u0434\u0430 \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \xAB\u0421\u0435\u0439\u0447\u0430\u0441\xBB.";
+    let signal;
+    timer = setTimeout(
+      () => {
+        target.textContent = "\u0421\u0435\u0439\u0447\u0430\u0441";
+        target.classList.add("go");
+        signal = performance.now();
+      },
+      1400 + Math.random() * 2450
+    );
+    target.onclick = () => {
+      if (!signal) return finish("\u0424\u0430\u043B\u044C\u0441\u0442\u0430\u0440\u0442. \u0414\u043E\u0436\u0434\u0438\u0441\u044C \u0437\u0435\u043B\u0451\u043D\u043E\u0433\u043E \u0441\u0438\u0433\u043D\u0430\u043B\u0430.");
+      finish("\u0422\u0432\u043E\u044F \u0440\u0435\u0430\u043A\u0446\u0438\u044F \u2014 " + Math.round(performance.now() - signal) + " \u043C\u0441.");
+    };
+  }
+  function memory() {
+    const tiles = Array.from({ length: 6 }, (_, i) => control(String(i + 1)));
+    const sequence = Array.from({ length: 4 }, () => Math.floor(6 * Math.random()));
+    hint.textContent = "\u0417\u0430\u043F\u043E\u043C\u043D\u0438 \u0447\u0435\u0442\u044B\u0440\u0435 \u0448\u0430\u0433\u0430.";
+    let step = 0;
+    function show() {
+      const tile = tiles[sequence[step]];
+      tile.classList.add("lit");
+      hint.textContent = "\u0428\u0430\u0433 " + (step + 1) + " \u2014 \u043F\u043B\u0438\u0442\u0430 " + tile.textContent;
+      timer = setTimeout(() => {
+        tile.classList.remove("lit");
+        if (++step < sequence.length) timer = setTimeout(show, 200);
+        else {
+          hint.textContent = "\u0422\u0435\u043F\u0435\u0440\u044C \u043F\u043E\u0432\u0442\u043E\u0440\u0438 \u043C\u0430\u0440\u0448\u0440\u0443\u0442.";
+          let index = 0;
+          for (const [i, tile2] of tiles.entries()) {
+            tile2.disabled = false;
+            tile2.onclick = () => {
+              if (i !== sequence[index]) {
+                finish("\u041C\u0430\u0440\u0448\u0440\u0443\u0442 \u043F\u0440\u0435\u0440\u0432\u0430\u043D. \u0412\u0435\u0440\u043D\u044B\u0439 \u043F\u0443\u0442\u044C \u2014 " + sequence.map((n) => n + 1).join(" \u2192 "));
+                return;
+              }
+              index++;
+              if (index === sequence.length) finish("\u0412\u0441\u0435 \u0447\u0435\u0442\u044B\u0440\u0435 \u0448\u0430\u0433\u0430 \u0432\u0435\u0440\u043D\u044B. \u0422\u044B \u043D\u0430 \u0444\u0438\u043D\u0438\u0448\u0435!");
+              else hint.textContent = "\u0412\u0435\u0440\u043D\u043E. \u041E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u0448\u0430\u0433\u043E\u0432 \u2014 " + (sequence.length - index) + ".";
+            };
+          }
+          tiles[0].focus({ preventScroll: true });
+        }
+      }, 650);
+    }
+    for (const tile of tiles) tile.disabled = true;
+    timer = setTimeout(show, 400);
+  }
+  function timing() {
+    hint.textContent = "\u041D\u0430\u0436\u043C\u0438 \xAB\u0421\u0442\u043E\u043F\xBB, \u043A\u043E\u0433\u0434\u0430 \u043C\u0435\u0442\u043A\u0430 \u0432 \u0441\u0432\u0435\u0442\u043B\u043E\u0439 \u0437\u043E\u043D\u0435.";
+    const rail = document.createElement("div"), marker = document.createElement("i");
+    rail.append(marker);
+    board.append(rail);
+    const target = control("\u0421\u0442\u043E\u043F");
+    target.focus();
+    let position = 0;
+    const begin = performance.now();
+    const margin = 6 / rail.clientWidth;
+    function move(now) {
+      position = 0.5 - 0.5 * Math.cos((now - begin) * 32e-4);
+      if (reduced2.matches) position = Math.round(position * 8) / 8;
+      marker.style.transform = "translateX(" + position * 100 + "%)";
+      frame = requestAnimationFrame(move);
+    }
+    frame = requestAnimationFrame(move);
+    target.onclick = () => finish(
+      Math.abs(position - 0.5) * (1 - 2 * margin) <= 0.115 ? "\u0422\u043E\u0447\u043D\u043E \u0432 \u0446\u0435\u043B\u044C!" : "\u041C\u0435\u0442\u043A\u0430 \u0437\u0430 \u0433\u0440\u0430\u043D\u0438\u0446\u0435\u0439 \u0437\u043E\u043D\u044B. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439 \u0435\u0449\u0451 \u0440\u0430\u0437."
+    );
+  }
+  for (const button of document.querySelectorAll(".practice")) {
+    const card = button.closest("article");
+    card.addEventListener("click", (event) => {
+      if (!button.contains(event.target) && !window.getSelection()?.toString()) button.click();
+    });
+    const picture = card.querySelector("img");
+    const fine = matchMedia("(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)");
+    card.addEventListener("pointermove", (event) => {
+      if (!fine.matches) return;
+      const rect = card.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      picture.style.transform = "scale(1.09) translate(" + -x * 7 + "%," + -y * 7 + "%)";
+    });
+    const reset = () => picture.style.removeProperty("transform");
+    card.addEventListener("pointerleave", reset);
+    fine.onchange = reset;
+    button.setAttribute("aria-label", "\u041D\u0430\u0447\u0430\u0442\u044C \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0443 \xAB" + card.querySelector("h3").textContent + "\xBB");
+    button.onclick = () => {
+      mode = Number(button.dataset.game);
+      dialog.dataset.game = mode;
+      dialog.querySelector("h2").textContent = card.querySelector("h3").textContent;
+      hint.textContent = card.querySelector("p").textContent;
+      board.replaceChildren();
+      start2.hidden = false;
+      start2.textContent = "\u041D\u0430\u0447\u0430\u0442\u044C";
+      dialog.showModal();
+      start2.focus();
+    };
+  }
+  start2.onclick = () => {
+    board.replaceChildren();
+    start2.hidden = true;
+    [reaction, memory, timing][mode]();
+  };
+  dialog.addEventListener("close", stop);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && dialog.open && start2.hidden) finish("\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430 \u043F\u0440\u0435\u0440\u0432\u0430\u043D\u0430. \u041C\u043E\u0436\u043D\u043E \u043D\u0430\u0447\u0430\u0442\u044C \u0437\u0430\u043D\u043E\u0432\u043E.");
+  });
+
   // orb.js
-  var fragment = `precision highp float;
-varying vec2 uv;
-uniform float time, bass;
-float hash(vec2 p){
- vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));
- a+=dot(a,a.yzx+33.33);
- return fract((a.x+a.y)*a.z);
-}
-float noise(vec2 p){
- vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
- return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-}
-float clouds(vec2 p){
- float s=0.,m=.5;
- for(int i=0;i<6;i++){s+=m*noise(p);p=mat2(1.63,-1.23,1.23,1.63)*p+13.2;m*=.51;}
- return s;
-}
-float triangle(vec2 p){
- p.y+=.054;
- return abs(max(-p.y-.0866,abs(p.x)*.866+p.y*.5-.0866));
+  var vertex = `precision highp float;
+attribute vec4 point;
+uniform float time,bass;
+uniform vec3 touch;
+varying vec3 normal,local;
+varying float core;
+void wave(inout vec4 field,vec3 p,vec3 axis,float phase,float amount){
+ float x=dot(p,axis)+phase;
+ field+=amount*vec4(axis*cos(x),sin(x));
 }
 void main(){
- vec2 p=uv*1.45;
- float t=time*.21;
- float a=atan(p.y,p.x);
- float k=sin(a*3.+t)*.024+cos(a*5.-t*1.55)*.018+sin(a*2.-t)*.035;
- float rad=.928+k*(1.+bass)+bass*.054+sin(t*2.)*.012;
- float d=length(p)-rad;
- float edge=abs(d);
- vec2 L=vec2(.735,.678);
- float light=dot(normalize(p+.00001),L);
- float glow=pow(max(0.,light),3.)+.35*pow(max(0.,-light),4.);
- vec3 ruby=vec3(1.,.026,.218);
- vec3 rose=vec3(1.,.32,.48);
- float dust=hash(uv*315.);
- float mist=clouds(p*3.+t*.18);
- vec3 c=ruby*(.24*exp(-edge*4.)+.36*exp(-edge*16.)+.42*exp(-edge*50.))*(.125+glow)*(.45+mist);
- c+=rose*(smoothstep(.992,1.,dust)*.77+pow(hash(floor(uv*280.)),230.)*.48)*(.13+glow)*exp(-edge*2.);
- if(d<.003){
-  vec2 q=p/rad;
-  float z=sqrt(max(0.,1.-dot(q,q)));
-  vec3 n=normalize(vec3(q,z));
-  vec2 st=q/(.48+z*.58);
-  float w=clouds(st*2.6+t*.28);
-  float f=clouds(st*3.4+vec2(w*2.8,w*1.7)-t*.14);
-  float v=clouds(st*7.+f*4.+t*.2);
-  float fil=clouds(st*19.+v*7.);
-  float grit=noise(st*240.)*.28+hash(st*57.)*.72;
-  float fog=.42*w+.3*f+.19*v+.09*fil;
-  float nd=dot(n,normalize(vec3(L,-.25)));
-  float sheen=pow(max(0.,nd+.06),3.);
-  float fres=pow(1.-z,2.);
-  float marble=smoothstep(.35,.8,fog)*.65+v*.18+fil*.17;
-  float band=pow(1.-abs(2.*fil-1.),6.);
-  vec3 body=vec3(.048,.019,.04)+vec3(.075,.019,.049)*marble;
-  body+=ruby*(.065+2.25*sheen+.48*glow)*marble*marble;
-  body+=rose*(.07*band+.08*grit+.035*dust)*(.23+2.*glow);
-  body+=ruby*(.17+glow)*(.3+v)*exp(-edge*(5.+f*15.));
-  body+=vec3(1.,.23,.37)*(.22+glow*1.4)*fres;
-  body+=vec3(1.,.64,.58)*pow(max(0.,dot(n,normalize(vec3(.58,.8,.24)))),22.)*(.25+fil*.68);
-  body+=rose*pow(max(0.,dot(n,normalize(vec3(-.84,-.48,.27)))),24.)*(.16+fil*.4);
-  body+=vec3(.65,.39,.45)*pow(grit,17.)*(.35+glow);
-  body+=ruby*pow(max(0.,sin(fog*30.+fil*2.)),7.)*.14*(1.-z+.3);
-  vec2 m=p*1.01;
-  float ring=abs(length(m+vec2(.417,0))-.146);
-  float box=abs(max(abs(m.x),abs(m.y))-.133);
-  float tri=triangle(m-vec2(.418,0));
-  float s=min(ring,min(box,tri));
-  float e=s-.015;
-  body+=ruby*(.44*exp(-abs(e)*23.)+.19*exp(-abs(e)*6.))*(.78+.48*fil);
-  body=mix(body,vec3(1.,.34,.49)+vec3(.3,.4,.32)*exp(-s*95.),1.-smoothstep(-.002,.002,e));
-  body+=vec3(.045)*(dust-.5);
-  c=mix(c,body,1.-smoothstep(-.003,.002,d));
+ float t=time;
+ vec3 p=point.xyz;
+ float id=point.w;
+ core=1.-step(.5,id);
+ float pulse=touch.z;
+ vec4 field=vec4(0.);
+ wave(field,p,vec3(3.7,1.8,1.2),1.37*t,.052);
+ wave(field,p,vec3(1.,-3.6,2.4),-1.6*t,.049);
+ wave(field,p,vec3(3.,4.6,-2.),1.92*t,.034);
+ wave(field,p,vec3(6.,-2.,3.4),-1.4*t,.022);
+ wave(field,p,vec3(2.,6.1,4.),t*1.6,.017);
+ wave(field,p,vec3(8.7,5.,-2.5),-t*1.9,.009);
+ wave(field,p,vec3(2.,-3.,8.),t*4.,bass*.05+pulse*.04);
+ field*=1.+bass*.82+pulse*.6;
+ float r=.977+field.w+.072*bass;
+ normal=normalize(p-(field.xyz-dot(p,field.xyz)*p)/r);
+ vec3 pos=r*p;
+ vec2 center=vec2(.048*sin(t*.92),.072*sin(t*1.39))+.095*touch.xy;
+ local=p;
+ if(id>.5){
+   float a=id*2.4+t*(.16+.14*fract(17.79*id));
+   float orbit=1.33+.14*sin(id*77.+.8*t)+.13*pulse;
+   float z=sin(id*9.4+t*.6);
+   float size=(.013+.09*pow(fract(id*.618),4.))*(1.+.26*z);
+   pos=pos*size+vec3(orbit*vec2(cos(a),sin(a)*.78+.12*cos(a)),z*.65);
+   center*=.4+z*.55;
  }
- c+=rose*(.12+glow)*exp(-edge*360.);
- gl_FragColor=vec4(c,1.)*(1.-smoothstep(1.12,1.45,length(p)));
+ pos.xy+=center;
+ gl_Position=vec4(pos.xy/1.65,-pos.z*.6,1.);
 }`;
+  var fragment = `precision highp float;
+varying vec3 normal,local;
+varying float core;
+uniform float time,bass;
+uniform vec3 touch;
+float tube(float x,float w){return exp(-abs(x)*w);}
+float shine(vec3 n,vec3 l,float k){return pow(max(0.,dot(n,normalize(l))),k);}
+void main(){
+ vec3 n=normalize(normal);
+ vec3 p=normalize(local);
+ float t=time;
+ float z=max(0.,n.z);
+ float f=1.-z;
+ vec3 v=reflect(vec3(0.,0.,-1.),n);
+ vec3 pink=vec3(1.,.026,.255);
+ vec3 ice=vec3(.23,.48,1.);
+ vec3 peach=vec3(1.,.38,.33);
+ vec3 hot=vec3(1.,.83,.9);
+ // A dark studio with ribbon lights reflected in the moving glass.
+ float u=v.y+.23*v.x+.16*sin(4.*v.x+2.6*v.z+t*.75);
+ float band=u-.54;
+ float fine=.025*sin(29.*v.x+11.*v.z+t);
+ float side=smoothstep(-.8,.6,v.x);
+ vec3 color=vec3(.047,.012,.055)+vec3(.11,.006,.063)*(1.-p.y);
+ color+=pink*(.48*tube(u+.68,5.)+.72*tube(u+.74,24.)+.4*tube(u+.78,100.))*(.25+side);
+ color+=mix(pink,ice,side)*(.51*tube(band,5.)+.8*tube(band,47.)+.36*tube(band-.08,77.));
+ color+=hot*tube(band+.015,105.)*(.2+.65*side);
+ color+=pink*(.57*tube(v.x+.87,10.)+.95*tube(v.x+.84,48.));
+ color+=ice*(.82*tube(v.x-.94,18.)+.31*tube(v.x-.87,94.));
+ color+=peach*shine(v,vec3(-.6,.74,.1),15.)+hot*shine(v,vec3(-.6,.74,.1),76.)*1.6;
+ color+=hot*shine(v,vec3(.96,.41,-.25),54.)*1.3;
+ // Internal caustics and a colored grazing edge.
+ float h=p.y+.33*sin(3.9*p.x+t+v.z)+v.x*.22+.09*sin(8.*p.y+t*.94);
+ float caustic=tube(h+.37,6.)+tube(h+.43+fine,38.)+.55*tube(h+.32,62.);
+ color+=pink*caustic*(.55+.45*sin(v.y*4.+t))*(.6+bass);
+ color+=pink*(.22+.22*sin(h*12.+t)+.36*bass)*f;
+ color+=mix(pink,ice,smoothstep(.15,.88,p.x+p.y*.46))*(1.9*f*f+.55*f);
+ color+=hot*pow(f,6.);
+ float vein=h*12.+u*2.+sin(15.*p.x-2.*t)*.28;
+ color+=vec3(.6,.11,.29)*(.13+.12*sin(vein*6.))*tube(sin(vein),4.);
+ color+=vec3(.9,.54,.79)*tube(band-.12-fine,140.)*.42;
+ color+=vec3(.9,.38,.33)*tube(u+.84+fine,128.)*.37;
+ color+=vec3(.05)*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5);
+ if(core>.5){
+   vec2 m=p.xy-vec2(.068*sin(.92*t),.046*cos(1.11*t))-.14*touch.xy;
+   float a=.069*sin(.91*t)+touch.x*.14;
+   m=mat2(cos(a),-sin(a),sin(a),cos(a))*m;
+   m*=1.-.09*bass-.08*touch.z;
+   float ring=abs(length(m+vec2(.436,0.))-.154);
+   float box=abs(max(abs(m.x),abs(m.y))-.142);
+   vec2 q=m-vec2(.453,-.05);
+   float tri=abs(max(-q.y-.105,abs(q.x)*.866+q.y*.5-.105));
+   float d=min(ring,min(box,tri));
+   color*=.25+.75*smoothstep(.22,.91,length(m*vec2(.84,1.6)));
+   color+=pink*(.84*tube(d,16.)+.75*tube(d,39.))*(1.+bass);
+   color=mix(color,vec3(1.,.92,.91),1.-smoothstep(.013,.021,d));
+ }
+ gl_FragColor=vec4(color,1.);
+}`;
+  function spheres(gl, program) {
+    const points = [], indices = [];
+    for (let id = 0; id <= 22; id++) {
+      const rows = id ? 12 : 110, cols = rows * 2, base = points.length / 4;
+      for (let j = 0; j <= rows; j++) {
+        const y = Math.PI * j / rows;
+        for (let i = 0; i <= cols; i++) {
+          const x = 2 * Math.PI * i / cols;
+          points.push(Math.sin(y) * Math.cos(x), Math.cos(y), Math.sin(y) * Math.sin(x), id);
+          if (i && j) {
+            const k = base + j * (cols + 1) + i;
+            indices.push(k - cols - 2, k - cols - 1, k, k - cols - 2, k, k - 1);
+          }
+        }
+      }
+    }
+    const attr = gl.getAttribLocation(program, "point");
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points), gl.STATIC_DRAW);
+    gl.vertexAttribPointer(attr, 4, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(attr);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.CULL_FACE);
+    return indices.length;
+  }
   function setupOrb(readBass) {
     const canvas = document.querySelector("canvas"), freeze = document.querySelector("#freeze");
-    const still2 = matchMedia("(prefers-reduced-motion: reduce), (max-width: 700px), (pointer:coarse)");
-    let failed = false;
-    let gl, clock, level, frame, last = 0, t = 0, beat = 0, paused = false, visible = false;
+    const still2 = matchMedia("(prefers-reduced-motion: reduce)");
+    let failed = false, touch, count;
+    const hero = document.querySelector(".hero");
+    const mobile = matchMedia("(max-width: 700px)");
+    const pointer = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, kick: 0 };
+    function aim(event) {
+      if (paused || still2.matches || !event.isPrimary) return;
+      if (!gl) return;
+      const rect = canvas.getBoundingClientRect();
+      const offset = mobile.matches ? 0 : innerWidth <= 940 ? innerWidth * 0.24 : Math.min(innerWidth * 0.1955, 282);
+      const clamp2 = (value) => Math.max(-1, Math.min(1, value));
+      pointer.tx = clamp2(3 * (event.clientX - rect.left - rect.width / 2 - offset) / rect.height);
+      pointer.ty = clamp2(1.5 - 3 * (event.clientY - rect.top) / rect.height);
+    }
+    hero.addEventListener("pointermove", aim);
+    hero.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("button,a,input") || paused || still2.matches) return;
+      aim(event);
+      if (!gl) {
+        const photo = hero.querySelector("img.art");
+        photo.classList.add("pressed");
+        return;
+      }
+      pointer.kick = 1;
+    });
+    const release = () => hero.querySelector("img.art").classList.remove("pressed");
+    hero.addEventListener("pointerup", release);
+    hero.addEventListener("pointercancel", release);
+    hero.addEventListener("pointerleave", release);
+    hero.addEventListener("pointerleave", () => {
+      pointer.tx = pointer.ty = 0;
+    });
+    function resize() {
+      canvas.width = canvas.height = mobile.matches ? 536 : 960;
+      gl?.viewport(0, 0, canvas.width, canvas.height);
+    }
+    mobile.onchange = () => {
+      if (!paused) resize();
+    };
+    let gl, clock, level, frame2, last = 0, t = 0, beat = 0, paused = false, visible = false;
     function init() {
-      gl = canvas.getContext("webgl", { alpha: true, antialias: false });
+      gl = canvas.getContext("webgl", { alpha: true, antialias: true });
       if (!gl) return;
       const program = gl.createProgram();
       function shader(type, source) {
@@ -429,40 +656,45 @@ void main(){
         if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
         gl.attachShader(program, s);
       }
-      shader(
-        gl.VERTEX_SHADER,
-        "attribute vec2 a; varying vec2 uv; void main(){uv=a;gl_Position=vec4(a,0.,1.);}"
-      );
+      shader(gl.VERTEX_SHADER, vertex);
       shader(gl.FRAGMENT_SHADER, fragment);
       gl.linkProgram(program);
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
       gl.useProgram(program);
-      const a = gl.getAttribLocation(program, "a");
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(a);
-      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      resize();
+      count = spheres(gl, program);
+      touch = gl.getUniformLocation(program, "touch");
       clock = gl.getUniformLocation(program, "time");
       level = gl.getUniformLocation(program, "bass");
     }
     function draw(now) {
-      frame = requestAnimationFrame(draw);
-      if (now - last < 32) return;
-      if (last && now - last > 95 && canvas.width > 420) {
+      frame2 = requestAnimationFrame(draw);
+      if (now - last < (mobile.matches ? 32 : 15)) return;
+      if (last && now - last > 95 && canvas.width > 730) {
         canvas.width = canvas.height = Math.round(canvas.width * 0.8);
         gl.viewport(0, 0, canvas.width, canvas.height);
       }
       const dt = Math.min(0.09, (now - last) / 1e3);
       last = now;
-      t += dt;
+      t += dt * (1 + beat * 0.7 + pointer.kick);
+      const steps = Math.ceil(dt * 120), h = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        pointer.vx += ((pointer.tx - pointer.x) * 100 - pointer.vx * 10) * h;
+        pointer.vy += ((pointer.ty - pointer.y) * 100 - pointer.vy * 10) * h;
+        pointer.x += pointer.vx * h;
+        pointer.y += pointer.vy * h;
+      }
+      pointer.kick *= Math.exp(-dt * 3);
+      gl.uniform3f(touch, pointer.x, pointer.y, pointer.kick);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const target = readBass();
       beat += (target - beat) * (1 - Math.exp(-dt * (target > beat ? 11 : 3)));
       gl.uniform1f(clock, t);
       gl.uniform1f(level, beat);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
     }
     function sync() {
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame2);
       last = 0;
       if (!still2.matches && !gl && !failed)
         try {
@@ -474,12 +706,16 @@ void main(){
           failed = true;
         }
       const live = !!gl && !still2.matches && !gl.isContextLost();
-      canvas.hidden = freeze.hidden = !live;
+      canvas.hidden = !live;
+      freeze.hidden = still2.matches;
+      hero.classList.toggle("fallback", !live);
+      document.body.classList.toggle("paused", paused);
       document.querySelector("img.art").hidden = live;
-      if (live && visible && !paused && !document.hidden) frame = requestAnimationFrame(draw);
+      if (live && visible && !paused && !document.hidden) frame2 = requestAnimationFrame(draw);
     }
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      document.body.classList.toggle("offscreen", !visible);
       sync();
     }).observe(document.querySelector(".hero"));
     still2.onchange = sync;
@@ -506,7 +742,7 @@ void main(){
   var $ = (selector) => document.querySelector(selector);
   var key = "dark-game:posts:v1";
   var types = ["\u0421\u043D\u0438\u043A-\u043F\u0438\u043A", "\u041D\u043E\u0432\u043E\u0441\u0442\u044C", "\u041E\u0431\u044A\u044F\u0432\u043B\u0435\u043D\u0438\u0435"];
-  var dialog = $("#editor");
+  var dialog2 = $("#editor");
   var form = $("#publish");
   var status = $("#storage");
   var preview = $("#preview");
@@ -518,7 +754,7 @@ void main(){
         throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0442\u0438\u043F, \u0430\u0432\u0442\u043E\u0440\u0430, \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A \u0438 \u0442\u0435\u043A\u0441\u0442 \u043A\u0430\u0436\u0434\u043E\u0439 \u0437\u0430\u043F\u0438\u0441\u0438.");
       if (!(date === null && demo === true) && !(typeof date === "string" && /^\d{4}-\d\d-\d\dT/.test(date) && Number.isFinite(Date.parse(date))))
         throw Error("\u0414\u0430\u0442\u0430 \u0434\u043E\u043B\u0436\u043D\u0430 \u0431\u044B\u0442\u044C \u0432 \u0444\u043E\u0440\u043C\u0430\u0442\u0435 ISO.");
-      if (image && image !== banner && !(typeof image === "string" && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(image)))
+      if (image && ![banner, "public/media/orb.webp", "public/media/path.webp"].includes(image) && !(typeof image === "string" && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(image)))
         throw Error("\u041D\u0435\u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u044B\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u044F.");
       return { type, author, title, text, date, image: image || void 0, demo: demo === true };
     });
@@ -538,7 +774,7 @@ void main(){
   async function setupFeed(notify2) {
     let posts = [], initial, removed, photo, upload = 0;
     function message(text) {
-      if (dialog.open) status.textContent = text;
+      if (dialog2.open) status.textContent = text;
       else notify2(text);
     }
     function usage() {
@@ -576,7 +812,17 @@ void main(){
         if (post.image) {
           const img = new Image();
           img.loading = "lazy";
-          img.src = post.image;
+          if (post.image === banner) {
+            img.width = 1280;
+            img.height = 508;
+          } else if (post.image.endsWith("orb.webp")) {
+            img.width = img.height = 1080;
+            img.className = "vinyl";
+          } else if (post.image.endsWith("path.webp")) {
+            img.width = 840;
+            img.height = 380;
+          }
+          img.src = post.image.startsWith("public/media/") ? post.image.replace(/\.(png|webp)$/, "-small.webp") : post.image;
           img.alt = post.image === banner ? "\u0410\u0440\u0435\u043D\u0430 DARK GAME \u043D\u0430 \u0437\u0430\u043A\u0430\u0442\u0435" : post.title;
           card.append(img);
         }
@@ -602,7 +848,7 @@ void main(){
       posts = next;
       removed = undo;
       render();
-      if (status.textContent && !dialog.open) notify2(status.textContent);
+      if (status.textContent && !dialog2.open) notify2(status.textContent);
       return true;
     }
     try {
@@ -626,7 +872,7 @@ void main(){
     render();
     $("#developer").onclick = () => {
       usage();
-      dialog.showModal();
+      dialog2.showModal();
     };
     $("#undo").onclick = () => {
       const next = posts.slice();
@@ -681,7 +927,7 @@ void main(){
       form.reset();
       preview.hidden = true;
       photo = void 0;
-      dialog.close();
+      dialog2.close();
       $("#posts").scrollTop = 0;
       location.hash = "feed";
       $("#feed").scrollIntoView();
@@ -835,7 +1081,7 @@ void main(){
   function playerState() {
     const playing = !track.paused && !track.ended;
     sound.ariaPressed = toggle.ariaPressed = String(playing);
-    $2("#sound span").textContent = playing ? "\u041F\u0430\u0443\u0437\u0430" : track.ended ? "\u0421\u044B\u0433\u0440\u0430\u0442\u044C \u0441\u043D\u043E\u0432\u0430" : track.currentTime ? "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C" : "\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0437\u0432\u0443\u043A";
+    $2("#sound span:last-child").textContent = playing ? "\u041F\u0430\u0443\u0437\u0430" : track.ended ? "\u0421\u044B\u0433\u0440\u0430\u0442\u044C \u0441\u043D\u043E\u0432\u0430" : track.currentTime ? "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C" : "\u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0437\u0432\u0443\u043A";
     toggle.ariaLabel = playing ? "\u041F\u0430\u0443\u0437\u0430" : "\u0412\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0441\u0442\u0438 \u0442\u0440\u0435\u043A";
     $2("#toggle use").setAttribute("href", playing ? "#pause" : "#play");
     progress();
@@ -864,7 +1110,7 @@ void main(){
     track.currentTime = 0;
     play();
   };
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) track.play().catch(() => playerState());
+  playerState();
   var logo = $2(".logo");
   var menu = $2("#menu");
   var links = $2("#links");
@@ -887,6 +1133,10 @@ void main(){
   menu.onclick = () => menuState(!links.classList.contains("open"));
   document.addEventListener("click", (e) => {
     if (!menu.contains(e.target)) menuState(false);
+    if (e.detail && e.target.closest('a[href^="#"]')) {
+      document.documentElement.classList.add("follow-link");
+      requestAnimationFrame(() => document.documentElement.classList.remove("follow-link"));
+    }
   });
   document.addEventListener("pointerdown", () => document.documentElement.classList.remove("keyboard"));
   document.addEventListener("keydown", (e) => {
@@ -900,33 +1150,58 @@ void main(){
       $2("#developer").click();
     }
   });
-  for (const dialog2 of document.querySelectorAll("dialog")) {
-    dialog2.querySelector(".close").onclick = () => dialog2.close();
-    dialog2.onclick = (e) => {
-      const r = dialog2.getBoundingClientRect();
-      if (e.target === dialog2 && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom))
-        dialog2.close();
+  for (const dialog3 of document.querySelectorAll("dialog")) {
+    dialog3.querySelector(".close").onclick = () => dialog3.close();
+    dialog3.onclick = (e) => {
+      const r = dialog3.getBoundingClientRect();
+      if (e.target === dialog3 && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom))
+        dialog3.close();
     };
   }
   $2(".filters").onclick = (e) => {
     const btn = e.target.closest("button");
     if (!btn) return;
     for (const option of $2(".filters").children) option.setAttribute("aria-pressed", String(btn === option));
-    for (const item of $2(".timeline").children)
-      item.hidden = btn.textContent !== "\u0412\u0441\u0435" && btn.textContent !== item.firstElementChild.textContent;
+    const rows = [...$2(".timeline").children];
+    const before = rows.map((row) => ({
+      top: row.getBoundingClientRect().top,
+      opacity: Number(getComputedStyle(row).opacity),
+      hidden: row.hidden
+    }));
+    for (const row of rows) {
+      row.getAnimations().forEach((animation) => animation.cancel());
+      row.hidden = btn.textContent !== "\u0412\u0441\u0435" && btn.textContent !== row.firstElementChild.textContent;
+    }
+    if (!e.detail || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    rows.forEach((row, i) => {
+      if (row.hidden) return;
+      const dy = before[i].hidden ? 12 : before[i].top - row.getBoundingClientRect().top;
+      const opacity = before[i].hidden ? 0 : before[i].opacity;
+      if (dy || opacity < 1)
+        row.animate(
+          [
+            { transform: "translateY(" + dy + "px)", opacity },
+            { transform: "translateY(0)", opacity: 1 }
+          ],
+          { duration: 220, easing: "cubic-bezier(.23,1,.32,1)" }
+        );
+    });
   };
   var faq = [
-    ["\u041A\u0430\u043A \u043F\u043E\u043F\u0430\u0441\u0442\u044C \u0432 DARK GAME?", "\u0421\u0441\u044B\u043B\u043A\u0438 \u043D\u0430 \u0438\u0433\u0440\u0443 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442. \u041F\u043E\u0441\u043B\u0435 \u043F\u0443\u0431\u043B\u0438\u043A\u0430\u0446\u0438\u0438 \u0438\u0449\u0438 \u0435\u0451 \u0432\u043D\u0438\u0437\u0443 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B."],
+    [
+      "\u041A\u0430\u043A \u043F\u043E\u043F\u0430\u0441\u0442\u044C \u0432 DARK GAME?",
+      "\u041F\u043E\u043B\u043D\u0430\u044F \u0438\u0433\u0440\u0430 \u043F\u043E\u043A\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430. \u0412 \u0440\u0430\u0437\u0434\u0435\u043B\u0435 \xAB\u0418\u0441\u043F\u044B\u0442\u0430\u043D\u0438\u044F\xBB \u043C\u043E\u0436\u043D\u043E \u043F\u0440\u043E\u0439\u0442\u0438 \u0442\u0440\u0438 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0438 \u0431\u0435\u0437 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u0438."
+    ],
     [
       "\u0427\u0442\u043E \u043D\u0443\u0436\u043D\u043E \u0441\u0434\u0435\u043B\u0430\u0442\u044C, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u043E\u0439\u0442\u0438 \u0440\u0430\u0443\u043D\u0434?",
-      "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u0439 \u0443\u0441\u043B\u043E\u0432\u0438\u0435 \u043F\u0435\u0440\u0435\u0434 \u0441\u0442\u0430\u0440\u0442\u043E\u043C. \u041F\u0440\u0438\u043C\u0435\u0440\u044B \u0435\u0441\u0442\u044C \u0432 \u0440\u0430\u0437\u0434\u0435\u043B\u0435 \xAB\u0418\u0441\u043F\u044B\u0442\u0430\u043D\u0438\u044F\xBB."
+      "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u0439 \u0443\u0441\u043B\u043E\u0432\u0438\u0435 \u043F\u0435\u0440\u0435\u0434 \u0441\u0442\u0430\u0440\u0442\u043E\u043C. \u041D\u0430 \u0441\u0430\u0439\u0442\u0435 \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u0430\u0442\u044C\u0441\u044F \u043F\u0435\u0440\u0435\u0434 \u0438\u0433\u0440\u043E\u0439."
     ],
     ["\u041D\u0430 \u043A\u0430\u043A\u0438\u0445 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u0430\u0445 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430 \u0438\u0433\u0440\u0430?", "\u0421\u043F\u0438\u0441\u043E\u043A \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043C\u044B\u0445 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435 \u043E\u043F\u0443\u0431\u043B\u0438\u043A\u043E\u0432\u0430\u043D."],
+    ["\u041A\u0430\u043A \u0443\u043F\u0440\u0430\u0432\u043B\u044F\u0442\u044C \u043C\u0443\u0437\u044B\u043A\u043E\u0439?", "\u041A\u043D\u043E\u043F\u043A\u0430 \u0437\u0432\u0443\u043A\u0430 \u0432 \u0448\u0430\u043F\u043A\u0435 \u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0435\u0442 \u043C\u0443\u0437\u044B\u043A\u0443. \u0414\u043B\u044F \u043F\u0435\u0440\u0435\u043C\u043E\u0442\u043A\u0438 \u043D\u0430\u0436\u043C\u0438 \u043D\u0430 \u0437\u0432\u0443\u043A\u043E\u0432\u0443\u044E \u0432\u043E\u043B\u043D\u0443."],
     [
-      "\u041A\u0430\u043A \u0443\u043F\u0440\u0430\u0432\u043B\u044F\u0442\u044C \u043C\u0443\u0437\u044B\u043A\u043E\u0439?",
-      "\u041A\u043D\u043E\u043F\u043A\u0430 \u0437\u0432\u0443\u043A\u0430 \u0432 \u0448\u0430\u043F\u043A\u0435 \u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0435\u0442 \u043C\u0443\u0437\u044B\u043A\u0443. \u0414\u043B\u044F \u043F\u0435\u0440\u0435\u043C\u043E\u0442\u043A\u0438 \u043D\u0430\u0436\u043C\u0438 \u043D\u0430 \u0437\u0432\u0443\u043A\u043E\u0432\u0443\u044E \u0432\u043E\u043B\u043D\u0443."
-    ],
-    ["\u0413\u0434\u0435 \u0441\u043B\u0435\u0434\u0438\u0442\u044C \u0437\u0430 \u043D\u043E\u0432\u043E\u0441\u0442\u044F\u043C\u0438?", "\u0427\u0438\u0442\u0430\u0439 \u043E\u0431\u044A\u044F\u0432\u043B\u0435\u043D\u0438\u044F \u0438 \u0441\u043D\u0438\u043A-\u043F\u0438\u043A\u0438 \u0432 \u043B\u0435\u043D\u0442\u0435, \u0430 \u0438\u0441\u0442\u043E\u0440\u0438\u044E \u0440\u0435\u043B\u0438\u0437\u043E\u0432 \u2014 \u0432 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F\u0445."]
+      "\u0413\u0434\u0435 \u0441\u043B\u0435\u0434\u0438\u0442\u044C \u0437\u0430 \u043D\u043E\u0432\u043E\u0441\u0442\u044F\u043C\u0438?",
+      "\u0427\u0438\u0442\u0430\u0439 \u043E\u0431\u044A\u044F\u0432\u043B\u0435\u043D\u0438\u044F \u0438 \u0441\u043D\u0438\u043A-\u043F\u0438\u043A\u0438 \u0432 \u043B\u0435\u043D\u0442\u0435, \u0430 \u0438\u0441\u0442\u043E\u0440\u0438\u044E \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u0439 \u0441\u0430\u0439\u0442\u0430 \u2014 \u0432 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F\u0445."
+    ]
   ];
   for (const [i, [q, a]] of faq.entries()) {
     const row = document.createElement("div");

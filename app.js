@@ -1,5 +1,6 @@
 import './public/moments/moments.js';
 
+import './training.js';
 import { setupOrb } from './orb.js';
 import { setupFeed } from './feed.js';
 
@@ -57,8 +58,8 @@ function chime() {
 const formatTime = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 // Уровни сигнала intro.mp3 по равным отрезкам.
 const bars = [
-  8, 9, 8, 9, 16, 16, 20, 19, 22, 19, 23, 18, 21, 22, 20, 20, 20, 22, 21, 22, 21, 22, 23, 26, 28, 25, 19,
-  25, 24, 24, 23, 27, 24, 26, 24, 21, 26, 25, 20, 20, 21, 20, 25, 25, 22, 19, 22, 21, 22, 22, 24, 22, 24, 4,
+  8, 9, 8, 9, 16, 16, 20, 19, 22, 19, 23, 18, 21, 22, 20, 20, 20, 22, 21, 22, 21, 22, 23, 26, 28, 25, 19, 25,
+  24, 24, 23, 27, 24, 26, 24, 21, 26, 25, 20, 20, 21, 20, 25, 25, 22, 19, 22, 21, 22, 22, 24, 22, 24, 4,
 ].map((height) => {
   const bar = document.createElement('i');
   bar.style.height = height + 'px';
@@ -76,7 +77,7 @@ function progress() {
 function playerState() {
   const playing = !track.paused && !track.ended;
   sound.ariaPressed = toggle.ariaPressed = String(playing);
-  $('#sound span').textContent = playing
+  $('#sound span:last-child').textContent = playing
     ? 'Пауза'
     : track.ended
       ? 'Сыграть снова'
@@ -111,7 +112,7 @@ $('#restart').onclick = () => {
   track.currentTime = 0;
   play();
 };
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) track.play().catch(() => playerState());
+playerState();
 
 const logo = $('.logo'),
   menu = $('#menu'),
@@ -135,6 +136,10 @@ function menuState(open) {
 menu.onclick = () => menuState(!links.classList.contains('open'));
 document.addEventListener('click', (e) => {
   if (!menu.contains(e.target)) menuState(false);
+  if (e.detail && e.target.closest('a[href^="#"]')) {
+    document.documentElement.classList.add('follow-link');
+    requestAnimationFrame(() => document.documentElement.classList.remove('follow-link'));
+  }
 });
 document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keyboard'));
 document.addEventListener('keydown', (e) => {
@@ -171,21 +176,46 @@ $('.filters').onclick = (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
   for (const option of $('.filters').children) option.setAttribute('aria-pressed', String(btn === option));
-  for (const item of $('.timeline').children)
-    item.hidden = btn.textContent !== 'Все' && btn.textContent !== item.firstElementChild.textContent;
+  const rows = [...$('.timeline').children];
+  const before = rows.map((row) => ({
+    top: row.getBoundingClientRect().top,
+    opacity: Number(getComputedStyle(row).opacity),
+    hidden: row.hidden,
+  }));
+  for (const row of rows) {
+    row.getAnimations().forEach((animation) => animation.cancel());
+    row.hidden = btn.textContent !== 'Все' && btn.textContent !== row.firstElementChild.textContent;
+  }
+  if (!e.detail || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  rows.forEach((row, i) => {
+    if (row.hidden) return;
+    const dy = before[i].hidden ? 12 : before[i].top - row.getBoundingClientRect().top;
+    const opacity = before[i].hidden ? 0 : before[i].opacity;
+    if (dy || opacity < 1)
+      row.animate(
+        [
+          { transform: 'translateY(' + dy + 'px)', opacity },
+          { transform: 'translateY(0)', opacity: 1 },
+        ],
+        { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' },
+      );
+  });
 };
 const faq = [
-  ['Как попасть в DARK GAME?', 'Ссылки на игру пока нет. После публикации ищи её внизу страницы.'],
+  [
+    'Как попасть в DARK GAME?',
+    'Полная игра пока недоступна. В разделе «Испытания» можно пройти три тренировки без регистрации.',
+  ],
   [
     'Что нужно сделать, чтобы пройти раунд?',
-    'Прочитай условие перед стартом. Примеры есть в разделе «Испытания».',
+    'Прочитай условие перед стартом. На сайте можно потренироваться перед игрой.',
   ],
   ['На каких платформах доступна игра?', 'Список поддерживаемых устройств пока не опубликован.'],
+  ['Как управлять музыкой?', 'Кнопка звука в шапке запускает музыку. Для перемотки нажми на звуковую волну.'],
   [
-    'Как управлять музыкой?',
-    'Кнопка звука в шапке запускает музыку. Для перемотки нажми на звуковую волну.',
+    'Где следить за новостями?',
+    'Читай объявления и сник-пики в ленте, а историю изменений сайта — в обновлениях.',
   ],
-  ['Где следить за новостями?', 'Читай объявления и сник-пики в ленте, а историю релизов — в обновлениях.'],
 ];
 for (const [i, [q, a]] of faq.entries()) {
   const row = document.createElement('div');

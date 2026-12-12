@@ -21,12 +21,6 @@
     <script>
       document.documentElement.classList.add('m-enter');
     </script>
-    <script>
-      if (location.protocol === 'file:') {
-        document.write('<script src="public/local-data.js"><\/script>');
-      }
-    </script>
-    <script defer src="site.bundle.js"></script>
   </head>
   <body>
     <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -48,14 +42,25 @@
       <a class="skip" href="#main">К содержанию</a>
       <div class="wrap bar">
         <button class="logo nav__logo" aria-label="Символы DARK GAME" title="○ □ △">
-          <img src="public/media/logo.png" width="1024" height="1024" alt="DARK GAME" />
+          <img
+            src="public/media/logo.png"
+            srcset="
+              public/media/logo-small.webp 1x,
+              public/media/logo-small.webp 2x,
+              public/media/logo.png        3x
+            "
+            width="1024"
+            height="1024"
+            alt="DARK GAME"
+          />
         </button>
         <nav id="links" aria-label="Разделы">
           <a href="#about">Об игре</a><a href="#trials">Испытания</a><a href="#updates">Обновления</a
           ><a href="#feed">Лента</a><a href="#faq">FAQ</a>
         </nav>
         <button id="sound" class="playback" aria-pressed="false" aria-controls="track">
-          <svg><use href="#audio" /></svg><span>Включить звук</span>
+          <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span
+          ><span>Включить звук</span>
         </button>
         <button id="menu" aria-label="Открыть меню" aria-controls="links" aria-expanded="false">
           <svg viewBox="0 0 24 24"><path d="M2 7h20M2 16h20" /></svg>
@@ -78,7 +83,7 @@
               <span class="label">Игра на выживание</span> <strong>DARK</strong><br />
               <strong>GAME</strong>
             </h1>
-            <p>Пройди серию испытаний, где одна ошибка может стоить тебе места в игре.</p>
+            <p>Пройди серию испытаний на реакцию, память и координацию. Одна ошибка — и ты выбываешь.</p>
             <div class="actions">
               <a class="btn primary" href="#about"
                 >Об игре <svg><use href="#down" /></svg
@@ -99,7 +104,13 @@
               >Листай вниз</a
             >
             <div class="player">
-              <button id="toggle" class="playback" aria-pressed="false" aria-controls="track" aria-label="Воспроизвести трек">
+              <button
+                id="toggle"
+                class="playback"
+                aria-pressed="false"
+                aria-controls="track"
+                aria-label="Воспроизвести трек"
+              >
                 <svg><use href="#play" /></svg></button
               ><label for="seek" id="current">0:00</label>
               <div class="wave">
@@ -123,6 +134,7 @@
             <button
               id="freeze"
               class="motion-pause"
+              aria-controls="home"
               aria-pressed="false"
               aria-label="Остановить движение"
               title="Остановить движение"
@@ -131,7 +143,7 @@
             </button>
           </div>
         </div>
-        <audio preload="auto" id="track" src="public/media/intro.mp3"></audio>
+        <audio preload="metadata" id="track" src="public/media/intro.mp3"></audio>
       </section>
       <section id="about" data-moment="word-highlight">
         <div class="wrap">
@@ -150,8 +162,7 @@
               <b>02</b>
               <h3>Во время раунда</h3>
               <p>
-                Следи за сигналами арены. Если другие игроки двинулись вперёд, сначала проверь, можно ли
-                идти.
+                Следи за сигналами арены. Если другие игроки двинулись вперёд, сначала проверь, можно ли идти.
               </p>
             </article>
             <article>
@@ -162,28 +173,69 @@
               </p>
             </article>
           </div>
-          <p class="note">Предварительный гид. Точные условия смотри в начале каждого раунда.</p>
+          <a class="note" href="#trials"
+            >Перейти к тренировкам <svg><use href="#down" /></svg
+          ></a>
         </div>
       </section>
       <section id="trials">
         <div class="wrap">
           <h2>Испытания</h2>
-          <p class="lead">Примеры заданий. Состав режимов пока не подтверждён.</p>
+          <p class="lead">Три короткие тренировки прямо на сайте. Начни с любой.</p>
           <div class="cards">
             <article class="card">
-              <div class="emblem circle"></div>
+              <div class="portal">
+                <img
+                  src="public/media/gate0-small.webp"
+                  srcset="public/media/gate0-small.webp 700w, public/media/gate0.webp 832w"
+                  sizes="(max-width: 700px) 90vw, (max-width: 1440px) 29vw, 410px"
+                  width="832"
+                  height="496"
+                  loading="lazy"
+                  alt=""
+                />
+              </div>
               <h3>Реакция</h3>
-              <p>Доберись до финиша. Двигайся только по сигналу и замри, как только он сменится.</p>
+              <p>Дождись зелёного сигнала и нажми как можно быстрее. Фальстарт обнулит попытку.</p>
+              <button class="practice" data-game="0" aria-haspopup="dialog">
+                Начать тренировку <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+              </button>
             </article>
             <article class="card">
-              <div class="emblem square"></div>
+              <div class="portal">
+                <img
+                  src="public/media/gate1-small.webp"
+                  srcset="public/media/gate1-small.webp 700w, public/media/gate1.webp 832w"
+                  sizes="(max-width: 700px) 90vw, (max-width: 1440px) 29vw, 410px"
+                  width="832"
+                  height="496"
+                  loading="lazy"
+                  alt=""
+                />
+              </div>
               <h3>Память</h3>
-              <p>Запомни подсвеченные плиты. Когда свет погаснет, повтори маршрут по памяти.</p>
+              <p>Запомни, как загораются плиты. Повтори все четыре шага в том же порядке.</p>
+              <button class="practice" data-game="1" aria-haspopup="dialog">
+                Начать тренировку <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+              </button>
             </article>
             <article class="card">
-              <div class="emblem triangle"></div>
+              <div class="portal">
+                <img
+                  src="public/media/gate2-small.webp"
+                  srcset="public/media/gate2-small.webp 700w, public/media/gate2.webp 832w"
+                  sizes="(max-width: 700px) 90vw, (max-width: 1440px) 29vw, 410px"
+                  width="832"
+                  height="496"
+                  loading="lazy"
+                  alt=""
+                />
+              </div>
               <h3>Координация</h3>
-              <p>Договорись с напарником о сигнале и нажми свою кнопку одновременно с ним.</p>
+              <p>Поймай момент, когда бегунок окажется в светлой зоне. У тебя одна попытка.</p>
+              <button class="practice" data-game="2" aria-haspopup="dialog">
+                Начать тренировку <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+              </button>
             </article>
           </div>
         </div>
@@ -191,7 +243,7 @@
       <section id="updates">
         <div class="wrap">
           <h2>Обновления</h2>
-          <p class="lead">Шаблон истории релизов. Ниже — примеры будущих записей.</p>
+          <p class="lead">Что появилось на сайте DARK GAME.</p>
           <div class="filters" role="group" aria-label="Тип изменений">
             <button aria-pressed="true">Все</button><button>Арена</button><button>Звук</button
             ><button>Интерфейс</button>
@@ -200,22 +252,25 @@
             <article>
               <span>Арена</span>
               <div>
-                <h3>Освещение маршрута</h3>
-                <p>Подсветить границы площадки, чтобы их было видно из дальнего угла.</p>
+                <h3>Три арены для тренировок</h3>
+                <p>В каждом зале своё задание. Дождись сигнала, запомни маршрут или поймай метку.</p>
               </div>
             </article>
             <article>
               <span>Звук</span>
               <div>
-                <h3>Сигнал старта</h3>
-                <p>Отделить начало раунда от фоновой музыки коротким звуковым сигналом.</p>
+                <h3>Шар слышит музыку</h3>
+                <p>Включи трек на первом экране. На низких нотах поверхность шара идёт волнами.</p>
               </div>
             </article>
             <article>
               <span>Интерфейс</span>
               <div>
-                <h3>Итоги испытания</h3>
-                <p>Показать, какое условие участник выполнил или пропустил.</p>
+                <h3>Управление движением</h3>
+                <p>
+                  Коснись шара, чтобы разогнать капли. Кнопка паузы рядом с ним останавливает движение, музыка
+                  продолжает играть.
+                </p>
               </div>
             </article>
           </div>
@@ -224,7 +279,7 @@
       <section id="feed">
         <div class="wrap">
           <h2>Лента</h2>
-          <p class="lead">Новости, объявления и сник-пики DARK GAME.</p>
+          <p class="lead">Заметки об арене, музыке и тренировках.</p>
           <div class="grid" id="posts" aria-live="polite"></div>
           <div class="restore">
             <div id="pager" hidden>
@@ -245,14 +300,21 @@
           ></a>
           <footer>
             <span>DARK GAME</span>
-            <div class="social" aria-label="Ссылки пока не опубликованы">
-              <span>Игра / Discord / Соцсети</span> <small>Ссылок пока нет</small>
-            </div>
+            <svg class="seal" aria-hidden="true"><use href="#marks" /></svg>
             <button id="developer">Панель разработчика <kbd>⇧ D</kbd></button>
           </footer>
         </div>
       </section>
     </main>
+    <dialog id="training" aria-labelledby="task" aria-describedby="hint">
+      <button class="close" aria-label="Закрыть">
+        <svg><use href="#x" /></svg>
+      </button>
+      <h2 id="task"></h2>
+      <p id="hint" role="status"></p>
+      <div id="board"></div>
+      <button class="btn primary" id="start">Начать</button>
+    </dialog>
     <dialog id="dossier" aria-labelledby="fileTitle">
       <button class="close" aria-label="Закрыть">
         <svg><use href="#x" /></svg></button
@@ -293,5 +355,18 @@
       </div>
     </dialog>
     <div id="notice" role="status"></div>
+    <script>
+      if (location.protocol === 'file:') {
+        // Classic scripts run in insertion order without module requests from a file URL.
+        for (const src of ['public/local-data.js', 'site.bundle.js']) {
+          const script = document.createElement('script');
+          script.async = false;
+          script.src = src;
+          document.body.append(script);
+        }
+      } else {
+        import('./app.js');
+      }
+    </script>
   </body>
 </html>
