@@ -123,9 +123,13 @@ export async function setupFeed(notify) {
     return true;
   }
   try {
-    const result = await fetch('posts.json', { cache: 'no-cache' });
-    if (!result.ok) throw Error();
-    initial = validate(await result.json());
+    if (location.protocol === 'file:') {
+      initial = validate(window.DARK_GAME_LOCAL.posts);
+    } else {
+      const result = await fetch('posts.json', { cache: 'no-cache' });
+      if (!result.ok) throw Error();
+      initial = validate(await result.json());
+    }
     posts = initial;
   } catch {
     notify('Не удалось прочитать posts.json. Открой сайт через HTTP и проверь файл.');

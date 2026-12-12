@@ -1,3 +1,5 @@
+import './public/moments/moments.js';
+
 import { setupOrb } from './orb.js';
 import { setupFeed } from './feed.js';
 
@@ -6,6 +8,9 @@ const track = $('#track'),
   sound = $('#sound'),
   toggle = $('#toggle'),
   seek = $('#seek');
+if (location.protocol === 'file:' && window.DARK_GAME_LOCAL) {
+  track.src = window.DARK_GAME_LOCAL.audio;
+}
 let context, analyser, bins, toastTimer;
 
 function notify(message) {
@@ -167,7 +172,7 @@ $('.filters').onclick = (e) => {
   if (!btn) return;
   for (const option of $('.filters').children) option.setAttribute('aria-pressed', String(btn === option));
   for (const item of $('.timeline').children)
-    item.hidden = btn.textContent !== 'Все' && btn.textContent !== item.firstChild.textContent;
+    item.hidden = btn.textContent !== 'Все' && btn.textContent !== item.firstElementChild.textContent;
 };
 const faq = [
   ['Как попасть в DARK GAME?', 'Ссылки на игру пока нет. После публикации ищи её внизу страницы.'],

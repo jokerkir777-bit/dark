@@ -279,7 +279,7 @@ h1 strong {
   transform: scaleX(1.13);
   transform-origin: left;
   position: relative;
-  mask-image: url(public/media/wear.svg);
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22250%22%20height%3D%22250%22%3E%3Cfilter%20id%3D%22f%22%3E%3CfeTurbulence%20type%3D%22turbulence%22%20baseFrequency%3D%22.32%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%200%200%200%200%200%200%200%200%200%200%200%20-2%20-1%20-1%200%202.75%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url%28%23f%29%22%2F%3E%3C%2Fsvg%3E%0A");
 }
 h1 strong:last-child {
   color: var(--accent);
